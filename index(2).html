@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital Management System</title>
+<style>
+:root{--bg:#eef1f6;--card:#fff;--line:#dde3ee;--ink:#14213d;--mute:#6b7488;--pri:#176b78;--bad:#c0392b;--ok:#1d7a46}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--line:#2a3856;--ink:#e8edf7;--mute:#9aa6c0;--pri:#7dd3df;--bad:#ff8a80;--ok:#6fd49a}}
+*{box-sizing:border-box;margin:0}
+body{font:15px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2{font-family:Georgia,serif}
+.hide{display:none!important}
+header{background:var(--pri);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px}
+nav{display:flex;gap:6px;padding:12px 20px;overflow-x:auto}
+nav button{background:none;border:0;padding:7px 14px;border-radius:20px;color:var(--mute);cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--pri);color:#fff}
+main{max-width:1000px;margin:0 auto;padding:0 20px 30px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.panel h2{font-size:18px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;color:var(--mute);text-align:left;padding:8px;font-weight:500}
+td{padding:9px 8px;border-top:1px solid var(--line)}
+.tag{padding:2px 9px;border-radius:12px;font-size:12px;border:1px solid var(--line)}
+.tag.ok{color:var(--ok)}.tag.out,.tag.late{color:var(--bad)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;width:100%;max-width:380px}
+.box h1{font-size:28px;margin-bottom:4px}
+.mute{color:var(--mute);font-size:13px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--pri);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.del{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.full{width:100%;margin-top:18px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font:700 30px Georgia,serif}.stat.warn b{color:var(--bad)}
+@media(max-width:600px){header{gap:10px;flex-wrap:wrap}main{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<section id="login">
+ <div class="box">
+  <h1>Hospital Management System</h1>
+  <p class="mute">Sign in as administrator to manage patients, doctors, appointments and bills.</p>
+  <label for="u">Username</label><input id="u" autocomplete="username" value="admin">
+  <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" placeholder="admin123">
+  <div class="err" id="lerr"></div>
+  <button class="btn full" id="lbtn">Sign in</button>
+  <p class="mute" style="margin-top:14px">Demo login: admin / admin123</p>
+ </div>
+</section>
+<div id="app" class="hide">
+ <header><h1>Hospital Management System Management System</h1><button class="btn ghost sm" id="out">Sign out</button></header>
+ <nav id="nav">
+  <button class="on" data-t="dash">Dashboard</button><button data-t="patients">Patients</button>
+  <button data-t="doctors">Doctors</button><button data-t="appointments">Appointments</button><button data-t="billing">Billing</button>
+ </nav>
+ <main>
+  <div id="dash"><div class="stats" id="stats"></div>
+   <div class="panel"><h2>Upcoming appointments</h2><div class="scroll" id="upcoming"></div></div>
+  </div>
+  <div id="patients" class="hide">
+   <div class="panel"><h2>Register a patient</h2><div class="row">
+    <div><label for="pn">Patient name</label><input id="pn"></div><div><label for="pa">Age</label><input id="pa" type="number" min="0"></div>
+    <div><label for="pg">Gender</label><select id="pg"><option>Female</option><option>Male</option><option>Other</option></select></div>
+    <div><label for="pc">Contact number</label><input id="pc" type="tel"></div>
+    <button class="btn" id="addPatient">Register patient</button>
+   </div></div>
+   <div class="panel"><h2>Patient records</h2><input id="ps" placeholder="Search patient by name or contact" style="margin-bottom:12px"><div class="scroll" id="pl"></div></div>
+  </div>
+  <div id="doctors" class="hide">
+   <div class="panel"><h2>Add a doctor</h2><div class="row">
+    <div><label for="dn">Doctor name</label><input id="dn"></div><div><label for="ds">Specialization</label><input id="ds" placeholder="e.g. Cardiologist"></div>
+    <div><label for="dphone">Contact number</label><input id="dphone"></div><button class="btn" id="addDoctor">Add doctor</button>
+   </div></div>
+   <div class="panel"><h2>Doctor directory</h2><div class="scroll" id="dl"></div></div>
+  </div>
+  <div id="appointments" class="hide">
+   <div class="panel"><h2>Book an appointment</h2><div class="row">
+    <div><label for="ap">Patient</label><select id="ap"></select></div><div><label for="ad">Doctor</label><select id="ad"></select></div>
+    <div><label for="at">Appointment date</label><input id="at" type="date"></div><button class="btn" id="bookAppointment">Book appointment</button>
+   </div></div>
+   <div class="panel"><h2>Appointment records</h2><div class="scroll" id="al"></div></div>
+  </div>
+  <div id="billing" class="hide">
+   <div class="panel"><h2>Create a bill</h2><div class="row">
+    <div><label for="bp">Patient</label><select id="bp"></select></div><div><label for="bdesc">Description</label><input id="bdesc" placeholder="Consultation / tests"></div>
+    <div><label for="bamt">Amount (₹)</label><input id="bamt" type="number" min="1"></div><button class="btn" id="createBill">Create bill</button>
+   </div></div>
+   <div class="panel"><h2>Billing records</h2><div class="scroll" id="billList"></div></div>
+  </div>
+ </main>
+</div>
+<div id="toast"></div>
+<script>
+const KEY="hospital_hms_v1", $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+function seed(){return{
+ patients:[{id:1,name:"Riya Sharma",age:24,gender:"Female",phone:"9876543210"},{id:2,name:"Aman Verma",age:35,gender:"Male",phone:"9876501234"}],
+ doctors:[{id:1,name:"Dr. Meera Kapoor",specialty:"Cardiologist",phone:"9876511111"},{id:2,name:"Dr. Arjun Singh",specialty:"General Physician",phone:"9876522222"}],
+ appointments:[{id:1,patientId:1,doctorId:1,date:today(),status:"Scheduled"}],
+ bills:[{id:1,patientId:2,description:"Consultation",amount:500,status:"Unpaid"}],
+ next:{patient:3,doctor:3,appointment:2,bill:2}}}
+let db;
+function load(){try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){db=null}if(!db||!db.patients)db=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+const patient=id=>db.patients.find(x=>x.id===id), doctor=id=>db.doctors.find(x=>x.id===id);
+function table(heads,rows,empty){if(!rows.length)return '<p class="mute">'+empty+'</p>';return '<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table>'}
+function renderDash(){
+ $("stats").innerHTML='<div class="stat"><b>'+db.patients.length+'</b>Patients</div><div class="stat"><b>'+db.doctors.length+'</b>Doctors</div><div class="stat"><b>'+db.appointments.length+'</b>Appointments</div><div class="stat"><b>'+db.bills.length+'</b>Bills</div><div class="stat warn"><b>₹'+db.bills.filter(b=>b.status==="Unpaid").reduce((s,b)=>s+b.amount,0)+'</b>Unpaid amount</div>';
+ const rows=db.appointments.filter(a=>a.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).map(a=>'<tr><td>'+esc(patient(a.patientId)?.name||"Unknown")+'</td><td>'+esc(doctor(a.doctorId)?.name||"Unknown")+'</td><td>'+esc(a.date)+'</td><td><span class="tag ok">'+esc(a.status)+'</span></td></tr>');
+ $("upcoming").innerHTML=table(["Patient","Doctor","Date","Status"],rows,"No upcoming appointments.");
+}
+function renderPatients(){const q=$("ps").value.trim().toLowerCase(),list=db.patients.filter(p=>(p.name+" "+p.phone).toLowerCase().includes(q));
+ $("pl").innerHTML=table(["Name","Age","Gender","Contact",""],list.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.age+'</td><td>'+esc(p.gender)+'</td><td>'+esc(p.phone)+'</td><td><button class="btn del sm" data-delpatient="'+p.id+'">Delete</button></td></tr>'),"No patient records found.")}
+function renderDoctors(){$("dl").innerHTML=table(["Doctor","Specialization","Contact",""],db.doctors.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+esc(d.specialty)+'</td><td>'+esc(d.phone)+'</td><td><button class="btn del sm" data-deldoctor="'+d.id+'">Delete</button></td></tr>'),"No doctors added yet.")}
+function renderAppointments(){
+ const po=db.patients.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join("");
+ const doc=db.doctors.map(d=>'<option value="'+d.id+'">'+esc(d.name)+' - '+esc(d.specialty)+'</option>').join("");
+ $("ap").innerHTML=po||'<option value="">Register a patient first</option>'; $("bp").innerHTML=po||'<option value="">Register a patient first</option>';
+ $("ad").innerHTML=doc||'<option value="">Add a doctor first</option>';
+ $("al").innerHTML=table(["Patient","Doctor","Date","Status",""],db.appointments.map(a=>'<tr><td>'+esc(patient(a.patientId)?.name||"Unknown")+'</td><td>'+esc(doctor(a.doctorId)?.name||"Unknown")+'</td><td>'+esc(a.date)+'</td><td>'+esc(a.status)+'</td><td><button class="btn del sm" data-cancel="'+a.id+'">Cancel</button></td></tr>'),"No appointments booked.");
+}
+function renderBills(){$("billList").innerHTML=table(["Patient","Description","Amount","Status",""],db.bills.map(b=>'<tr><td>'+esc(patient(b.patientId)?.name||"Unknown")+'</td><td>'+esc(b.description)+'</td><td>₹'+b.amount+'</td><td><span class="tag '+(b.status==="Paid"?"ok":"out")+'">'+b.status+'</span></td><td>'+(b.status==="Unpaid"?'<button class="btn sm" data-paid="'+b.id+'">Mark paid</button>':'Paid')+'</td></tr>'),"No bills created yet.")}
+function renderAll(){renderDash();renderPatients();renderDoctors();renderAppointments();renderBills()}
+function showApp(){$("login").classList.add("hide");$("app").classList.remove("hide");load();renderAll()}
+$("lbtn").onclick=()=>{if($("u").value.trim()==="admin"&&$("p").value==="admin123"){try{sessionStorage.setItem("hms_in","1")}catch(e){}showApp()}else $("lerr").textContent="Incorrect login. Demo: admin / admin123."};
+$("p").addEventListener("keydown",e=>{if(e.key==="Enter")$("lbtn").click()});
+$("out").onclick=()=>{try{sessionStorage.removeItem("hms_in")}catch(e){}$("app").classList.add("hide");$("login").classList.remove("hide");$("p").value=""};
+$("nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b===e.target));["dash","patients","doctors","appointments","billing"].forEach(id=>$(id).classList.toggle("hide",id!==t));renderAll()};
+$("ps").addEventListener("input",renderPatients);
+$("addPatient").onclick=()=>{const name=$("pn").value.trim(),age=Number($("pa").value),phone=$("pc").value.trim();if(!name||!phone||$("pa").value===""||age<0)return toast("Enter patient name, valid age and contact.");db.patients.push({id:db.next.patient++,name,age,gender:$("pg").value,phone});save();["pn","pa","pc"].forEach(x=>$(x).value="");renderAll();toast("Patient registered.")};
+$("addDoctor").onclick=()=>{const name=$("dn").value.trim(),specialty=$("ds").value.trim(),phone=$("dphone").value.trim();if(!name||!specialty||!phone)return toast("Enter doctor name, specialization and contact.");db.doctors.push({id:db.next.doctor++,name,specialty,phone});save();["dn","ds","dphone"].forEach(x=>$(x).value="");renderAll();toast("Doctor added.")};
+$("bookAppointment").onclick=()=>{const patientId=Number($("ap").value),doctorId=Number($("ad").value),date=$("at").value;if(!patientId||!doctorId||!date)return toast("Select patient, doctor and appointment date.");if(date<today())return toast("Choose today or a future date.");db.appointments.push({id:db.next.appointment++,patientId,doctorId,date,status:"Scheduled"});save();renderAll();toast("Appointment booked.")};
+$("createBill").onclick=()=>{const patientId=Number($("bp").value),description=$("bdesc").value.trim(),amount=Number($("bamt").value);if(!patientId||!description||!(amount>0))return toast("Select patient and enter description and amount.");db.bills.push({id:db.next.bill++,patientId,description,amount,status:"Unpaid"});save();$("bdesc").value="";$("bamt").value="";renderAll();toast("Bill created.")};
+document.addEventListener("click",e=>{const d=e.target.dataset;
+ if(d.delpatient){const id=+d.delpatient;if(db.appointments.some(a=>a.patientId===id)||db.bills.some(b=>b.patientId===id))return toast("Patient has appointment or billing records.");db.patients=db.patients.filter(p=>p.id!==id);save();renderAll();toast("Patient deleted.");}
+ else if(d.deldoctor){const id=+d.deldoctor;if(db.appointments.some(a=>a.doctorId===id))return toast("Doctor has appointment records.");db.doctors=db.doctors.filter(x=>x.id!==id);save();renderAll();toast("Doctor deleted.");}
+ else if(d.cancel){const a=db.appointments.find(x=>x.id===+d.cancel);if(a)a.status="Cancelled";save();renderAll();toast("Appointment cancelled.");}
+ else if(d.paid){const b=db.bills.find(x=>x.id===+d.paid);if(b)b.status="Paid";save();renderAll();toast("Payment marked as paid.");}
+});
+let signedIn=false;try{signedIn=sessionStorage.getItem("hms_in")==="1"}catch(e){}if(signedIn)showApp();
+</script>
+</body>
+</html>
